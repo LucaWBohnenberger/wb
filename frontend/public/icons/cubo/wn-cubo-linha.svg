@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+<path d="M128 36L210 83V177L128 224L46 177V83Z M46 83L128 130L210 83 M128 130V224" stroke-width="12"/>
+<polyline transform="matrix(.82 .47 0 .94 46 83)" points="16,24 30,76 50,40 70,76 84,24" stroke-width="10"/>
+<polyline transform="matrix(.82 -.47 0 .94 128 130)" points="24,78 24,26 76,78 76,26" stroke-width="10"/></g>
+</svg>

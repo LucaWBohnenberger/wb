@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="56" fill="#f4ecd8"/>
+  <g transform="rotate(-5 128 128)">
+    <rect x="42" y="42" width="172" height="172" rx="20" fill="#d23a2a"/>
+    <rect x="54" y="54" width="148" height="148" rx="12" fill="none" stroke="#f4ecd8" stroke-width="4"/>
+    <g fill="none" stroke="#f4ecd8" stroke-width="14" stroke-linejoin="bevel" stroke-linecap="butt">
+      <polyline points="74,68 98,120 128,88 158,120 182,68"/>
+      <polyline points="88,190 88,140 168,190 168,140"/>
+    </g>
+    <g fill="#f4ecd8">
+      <circle cx="70" cy="190" r="3"/><circle cx="190" cy="66" r="2.5"/><circle cx="200" cy="170" r="2"/>
+      <circle cx="140" cy="60" r="1.8"/><circle cx="60" cy="110" r="2.2"/><circle cx="118" cy="196" r="1.6"/>
+    </g>
+  </g>
+</svg>

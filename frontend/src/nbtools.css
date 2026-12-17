@@ -1,0 +1,71 @@
+/* Ferramentas de notebook: tempo/memória por célula, explorador de variáveis, visualizador de dados, variáveis de teste */
+
+/* ── estatísticas por célula ── */
+.cell .time { display: flex; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cell .time .mem { opacity: .85; }
+.cell .time .mem.up { color: #c9a86a; }
+.cell.running .time { color: var(--fg-dim); }
+
+/* ── indicador de variáveis de teste na barra do notebook ── */
+.tv-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 11px; border: 1px solid #f2c77340;
+  background: #f2c77314; color: var(--warn); font-size: 11.5px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.tv-badge:hover { background: #f2c77326; }
+
+/* ── painel "Variáveis" ── */
+.vx { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.vx-bar { display: flex; align-items: center; gap: 6px; padding: 3px 10px; color: var(--fg-dim); font-size: 12px; flex-shrink: 0; }
+.vx-bar .grow { flex: 1; }
+.vx-filter { width: 180px; padding: 2px 8px; font-size: 12px; }
+.vx.loading .vx-bar .ibtn svg { animation: vx-spin 1s linear infinite; }
+@keyframes vx-spin { to { transform: rotate(360deg); } }
+.vx-list { flex: 1; overflow: auto; min-height: 0; }
+.vx-empty { padding: 14px; color: var(--muted); font-size: 12px; }
+.vx-table { width: 100%; border-collapse: collapse; font: 12px var(--mono); table-layout: fixed; }
+.vx-table th { position: sticky; top: 0; background: var(--bg); text-align: left; font: 11px var(--ui, inherit); color: var(--muted); font-weight: 500;
+  padding: 3px 8px; border-bottom: 1px solid var(--border); z-index: 1; }
+.vx-table th:nth-child(1) { width: 18%; } .vx-table th:nth-child(2) { width: 16%; } .vx-table th:nth-child(3) { width: 11%; }
+.vx-table th:nth-child(5) { width: 9%; }
+.vx-table td { padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #ffffff06; }
+.vx-table tr { cursor: pointer; }
+.vx-table tbody tr:hover { background: var(--bg-hover); }
+.vx-table td.name { color: var(--fg); display: flex; align-items: center; gap: 5px; }
+.vx-table tr.tbl td.name { color: var(--accent-hi); }
+.vx-table td.type { color: #8fb8de; }
+.vx-table td.val { color: var(--fg-dim); }
+.vx-table .num { text-align: right; color: var(--muted); }
+
+/* ── modais (valor completo / visualizador) ── */
+.vx-overlay { padding-top: 5vh; }
+.vx-modal { width: min(1100px, 94vw); max-height: 88vh; padding: 10px 12px; gap: 8px; }
+.vx-modal.dv { height: 86vh; width: min(1400px, 96vw); }
+.vx-modal-h { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; }
+.vx-modal-h .grow { flex: 1; }
+.vx-modal-h .type, .vx-dim { color: var(--muted); font: 12px var(--mono); }
+.vx-repr { margin: 0; overflow: auto; flex: 1; min-height: 120px; max-height: 76vh; font: 12.5px/1.45 var(--mono); white-space: pre;
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; user-select: text; }
+
+.dv-scroll { flex: 1; min-height: 0; overflow: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; outline: none;
+  font: 12px var(--mono); }
+.dv-sizer { position: relative; min-width: 100%; }
+.dv-row { position: absolute; left: 0; right: 0; height: 22px; display: flex; }
+.dv-row.odd { background: #ffffff05; }
+.dv-row:not(.dv-head):hover { background: var(--bg-hover); }
+.dv-head { position: sticky; top: 0; z-index: 2; background: var(--bg-elev); border-bottom: 1px solid var(--border-strong); }
+.dv-c { flex-shrink: 0; height: 22px; line-height: 22px; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  border-right: 1px solid #ffffff08; user-select: text; }
+.dv-head .dv-c { cursor: pointer; display: flex; align-items: center; gap: 4px; color: var(--fg); font-weight: 600; user-select: none; }
+.dv-head .dv-c .n { overflow: hidden; text-overflow: ellipsis; }
+.dv-head .dv-c:hover { background: var(--bg-hover); }
+.dv-head .dv-c.sorted { color: var(--accent-hi); }
+.dv-idx { position: sticky; left: 0; z-index: 1; background: var(--bg-elev); color: var(--muted); text-align: right; }
+.dv-head .dv-idx { z-index: 3; cursor: default; }
+
+/* ── variáveis de teste ── */
+.tv-modal { width: min(720px, 94vw); }
+.tv-note { color: var(--fg-dim); font-size: 12px; line-height: 1.5; background: #f2c7730d; border-left: 2px solid var(--warn); padding: 6px 10px; border-radius: 4px; }
+.tv-rows { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+.tv-row { display: flex; align-items: center; gap: 6px; }
+.tv-row .seg-toggle { margin-right: 0; flex-shrink: 0; }
+.tv-name { width: 190px; font-family: var(--mono); }
+.tv-val { flex: 1; font-family: var(--mono); }
+.tv-eq { color: var(--muted); font-family: var(--mono); }

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# WB — inicia o backend e abre a janela (Chrome em modo app).
+# Uso: wb [pasta]  ou  wn [pasta]   (padrão: pasta atual)
+set -euo pipefail
+WB_HOME="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+FOLDER="$(readlink -f "${1:-$PWD}")"
+[ -f "$FOLDER" ] && { OPEN_FILE="$FOLDER"; FOLDER="$(dirname "$FOLDER")"; } || OPEN_FILE=""
+PY="$WB_HOME/.venv/bin/python"
+RUN="${XDG_RUNTIME_DIR:-/tmp}/wb-$$"
+mkdir -p "$RUN"
+PORTFILE="$RUN/port"
+LOG="${HOME}/.cache/wb/backend.log"
+mkdir -p "$(dirname "$LOG")"
+
+"$PY" "$WB_HOME/backend/server.py" "$FOLDER" --port 0 --stable-port --port-file "$PORTFILE" >"$LOG" 2>&1 &
+BACK=$!
+cleanup() { kill "$BACK" 2>/dev/null || true; wait "$BACK" 2>/dev/null || true; rm -rf "$RUN"; }
+trap cleanup EXIT INT TERM
+
+for _ in $(seq 1 150); do
+  [ -s "$PORTFILE" ] && break
+  kill -0 "$BACK" 2>/dev/null || { echo "WB: o backend falhou. Veja $LOG"; tail -20 "$LOG"; exit 1; }
+  sleep 0.05
+done
+PORT="$(cat "$PORTFILE")"
+# wb.localhost (resolvido pelo Chrome para 127.0.0.1): dá à janela um app_id fixo no Wayland, que o atalho wb.desktop reconhece
+URL="http://wb.localhost:$PORT/"
+[ -n "$OPEN_FILE" ] && URL="${URL}?open=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$OPEN_FILE")"
+
+BROWSER="${WB_BROWSER:-$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || command -v brave-browser || true)}"
+# macOS: navegadores ficam dentro de /Applications
+if [ -z "$BROWSER" ] && [ "$(uname)" = Darwin ]; then
+  for b in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "/Applications/Chromium.app/Contents/MacOS/Chromium" "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"; do
+    [ -x "$b" ] && { BROWSER="$b"; break; }
+  done
+fi
+if [ -z "$BROWSER" ]; then echo "WB rodando em $URL (nenhum Chrome/Chromium encontrado)"; wait "$BACK"; exit; fi
+# um perfil por pasta: duas janelas do WB não se fundem num mesmo processo do Chrome
+hash12() { if command -v md5sum >/dev/null; then printf %s "$1" | md5sum | cut -c1-12; else printf %s "$1" | md5 -q | cut -c1-12; fi; }
+PROFILE="$HOME/.config/wb/chrome/$(hash12 "$FOLDER")"
+# perfil próprio: janela independente, sem extensões, e o processo só termina quando a janela fecha
+"$BROWSER" --app="$URL" --user-data-dir="$PROFILE" --class=WB --name=WB \
+  --no-first-run --no-default-browser-check --disable-extensions --window-size=1600,1000 \
+  --disable-features=Translate,MediaRouter >/dev/null 2>&1 || true

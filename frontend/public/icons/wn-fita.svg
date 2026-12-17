@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="rib" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="216" y2="0">
+      <stop offset="0" stop-color="#ff7ab6"/>
+      <stop offset=".5" stop-color="#b47fe0"/>
+      <stop offset="1" stop-color="#5b8cff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".6">
+      <stop offset="0" stop-color="#3a2552"/>
+      <stop offset="1" stop-color="#151319"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#glow)"/>
+  <g fill="none" stroke-width="24" stroke-linecap="round">
+    <!-- dobras (subidas, mais escuras) atrás -->
+    <g stroke="url(#rib)">
+      <line x1="74" y1="178" x2="104" y2="112"/>
+      <line x1="134" y1="178" x2="164" y2="78"/>
+      <line x1="210" y1="178" x2="210" y2="78"/>
+    </g>
+    <g stroke="#000" opacity=".35">
+      <line x1="74" y1="178" x2="104" y2="112"/>
+      <line x1="134" y1="178" x2="164" y2="78"/>
+      <line x1="210" y1="178" x2="210" y2="78"/>
+    </g>
+    <!-- descidas, claras, na frente -->
+    <g stroke="url(#rib)">
+      <line x1="46" y1="78" x2="74" y2="178"/>
+      <line x1="104" y1="112" x2="134" y2="178"/>
+      <line x1="164" y1="78" x2="210" y2="178"/>
+    </g>
+  </g>
+</svg>

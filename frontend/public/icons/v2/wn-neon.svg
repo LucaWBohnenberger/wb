@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="#120d18"/>
+  <g stroke="#ffffff" stroke-opacity=".04" stroke-width="2">
+    <line x1="0" y1="64" x2="256" y2="64"/><line x1="0" y1="128" x2="256" y2="128"/><line x1="0" y1="192" x2="256" y2="192"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path d="M36 84Q52 182 70 176Q84 170 96 122Q108 170 122 176Q140 182 156 84" stroke="#ff3fd2" stroke-width="12"/>
+    <path d="M176 180V96Q176 80 186 94L208 168Q218 184 220 164V84" stroke="#36ecff" stroke-width="12"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 84Q52 182 70 176Q84 170 96 122Q108 170 122 176Q140 182 156 84"/>
+    <path d="M176 180V96Q176 80 186 94L208 168Q218 184 220 164V84"/>
+  </g>
+</svg>

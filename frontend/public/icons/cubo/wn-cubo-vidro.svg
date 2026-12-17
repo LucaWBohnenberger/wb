@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b5bd6"/><stop offset="1" stop-color="#b04fb8"/></linearGradient></defs>
+<rect width="256" height="256" rx="56" fill="url(#bg)"/>
+<path d="M128 132L50 177M128 132L206 177M128 132V42" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="6 6" fill="none"/>
+<polygon points="128,42 206,87 128,132 50,87" fill="#fff" opacity=".28"/><polygon points="50,87 128,132 128,222 50,177" fill="#fff" opacity=".16"/><polygon points="128,132 206,87 206,177 128,222" fill="#fff" opacity=".08"/>
+<path d="M128 42L206 87V177L128 222L50 177V87Z M50 87L128 132L206 87 M128 132V222" stroke="#fff" stroke-opacity=".85" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<polygon points="58,92 70,85 70,150 58,157" fill="#fff" opacity=".18"/>
+<g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" >
+    <polyline transform="matrix(.78 .45 0 .9 50 87)" points="16,24 30,76 50,40 70,76 84,24" stroke="#fff"/>
+    <polyline transform="matrix(.78 -.45 0 .9 128 132)" points="24,78 24,26 76,78 76,26" stroke="#fff"/></g>
+</svg>

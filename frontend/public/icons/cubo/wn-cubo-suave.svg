@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffefe0"/><stop offset="1" stop-color="#ffd2c4"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffc163"/></linearGradient>
+<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8c66"/><stop offset="1" stop-color="#f0603f"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4506c"/><stop offset="1" stop-color="#a5324e"/></linearGradient>
+<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+<rect width="256" height="256" rx="56" fill="url(#bg)"/>
+<ellipse cx="136" cy="222" rx="78" ry="14" fill="#a5324e" opacity=".35" filter="url(#sh)"/>
+<g stroke-width="14" stroke-linejoin="round">
+<polygon points="50,87 128,132 128,222 50,177" fill="url(#l)" stroke="url(#l)"/><polygon points="128,132 206,87 206,177 128,222" fill="url(#r)" stroke="url(#r)"/><polygon points="128,42 206,87 128,132 50,87" fill="url(#t)" stroke="url(#t)"/></g>
+<g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" >
+    <polyline transform="matrix(.78 .45 0 .9 50 87)" points="16,24 30,76 50,40 70,76 84,24" stroke="#fff"/>
+    <polyline transform="matrix(.78 -.45 0 .9 128 132)" points="24,78 24,26 76,78 76,26" stroke="#fff"/></g>
+</svg>

@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Ícones WN</title>
+<style>
+body{margin:0;font:14px system-ui;background:#1e1e1e;color:#ddd;padding:24px}
+h1{font-weight:600;font-size:18px}
+.row{display:flex;align-items:end;gap:20px;padding:18px;border-radius:12px;margin:12px 0;background:#2a2a2d}
+.row.light{background:#f2f2f2;color:#333}
+.name{width:130px}
+.mono{color:#b47fe0}.light .mono{color:#5c2d91}
+</style>
+<h1>WN — variações de ícone</h1>
+<div id="out"></div>
+
+<script>
+fetch("wn-mono.svg").then(r=>r.text()).then(t=>{MONO=t.replace("<svg","<svg width='100%' height='100%'");
+ const names=["continuo","terminal","fita","chaves","hex","claro","mono"],sizes=[128,64,32,16];let h="";
+ for(const bg of ["","light"])for(const n of names){h+=`<div class="row ${bg}"><div class="name">wn-${n}.svg</div>`;
+  for(const s of sizes)h+=n==="mono"?`<span class="mono" style="width:${s}px;height:${s}px;display:inline-block">${MONO}</span>`:`<img src="wn-${n}.svg" width="${s}" height="${s}">`;h+="</div>"}
+ out.innerHTML=h;});
+</script>

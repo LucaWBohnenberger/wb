@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="56" fill="#fbfaf6"/>
+  <g stroke="#e6e2d8" stroke-width="2">
+    <line x1="40" y1="70" x2="226" y2="70"/><line x1="40" y1="120" x2="226" y2="120"/><line x1="40" y1="170" x2="226" y2="170"/>
+    <line x1="88" y1="40" x2="88" y2="206"/><line x1="138" y1="40" x2="138" y2="206"/><line x1="188" y1="40" x2="188" y2="206"/>
+  </g>
+  <polyline points="40,38 40,208 228,208" fill="none" stroke="#2d2a26" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="56,74 78,178 102,120 126,178 150,74 196,178 196,74" fill="none" stroke="#2f6fe4" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff" stroke="#ff7a1a" stroke-width="6">
+    <circle cx="56" cy="74" r="8"/><circle cx="78" cy="178" r="8"/><circle cx="102" cy="120" r="8"/>
+    <circle cx="126" cy="178" r="8"/><circle cx="150" cy="74" r="8"/><circle cx="196" cy="178" r="8"/><circle cx="196" cy="74" r="8"/>
+  </g>
+</svg>

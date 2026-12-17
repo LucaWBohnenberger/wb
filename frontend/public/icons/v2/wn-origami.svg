@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="56" fill="#f1e9dc"/>
+  <g transform="translate(4 6)" fill="#000" opacity=".12">
+    <polygon points="36,78 58,78 75,178 53,178"/><polygon points="53,178 75,178 103,78 81,78"/>
+    <polygon points="81,78 103,78 131,178 109,178"/><polygon points="109,178 131,178 159,78 137,78"/>
+    <polygon points="168,78 190,78 190,178 168,178"/><polygon points="168,78 190,78 220,178 198,178"/>
+    <polygon points="198,78 220,78 220,178 198,178"/>
+  </g>
+  <g>
+    <polygon points="53,178 75,178 103,78 81,78" fill="#1d6f78"/>
+    <polygon points="109,178 131,178 159,78 137,78" fill="#1d6f78"/>
+    <polygon points="168,78 190,78 190,178 168,178" fill="#2a9a9a"/>
+    <polygon points="198,78 220,78 220,178 198,178" fill="#2a9a9a"/>
+    <polygon points="36,78 58,78 75,178 53,178" fill="#5ccfc0"/>
+    <polygon points="81,78 103,78 131,178 109,178" fill="#5ccfc0"/>
+    <polygon points="168,78 190,78 220,178 198,178" fill="#5ccfc0"/>
+  </g>
+  <g fill="#fff" opacity=".22">
+    <polygon points="36,78 58,78 53,178"/><polygon points="81,78 103,78 109,178"/>
+    <polygon points="168,78 190,78 198,178"/>
+    <polygon points="81,78 103,78 53,178"/><polygon points="137,78 159,78 109,178"/>
+    <polygon points="168,78 190,78 168,178"/><polygon points="198,78 220,78 198,178"/>
+  </g>
+</svg>
