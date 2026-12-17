@@ -271,6 +271,7 @@ def build_app():
     r.add_post("/api/complete", docs.handle_complete)
     r.add_get("/docproxy", docs.handle_proxy)
     r.add_get("/api/julia-index", julia_index)
+    r.add_get("/api/julia-pkg", docs.handle_julia_pkg)
     r.add_post("/api/term", term_create)
     r.add_post("/api/term/kill", term_kill)
     r.add_post("/api/term/input", term_input)

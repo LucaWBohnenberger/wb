@@ -29,23 +29,50 @@ const DEFINES = [
   /^\s*(?:const\s+|local\s+|global\s+)?([^\W\d][\w!]*(?:\s*,\s*[^\W\d][\w!]*)*)\s*(?:::[^=\n]+)?=(?!=)/gmu,
   /\bfor\s+\(?([^\W\d][\w!]*(?:\s*,\s*[^\W\d][\w!]*)*)\)?\s+(?:in|=|∈)/gu,
 ]
+// pacotes do projeto que não estão no índice geral (ForwardDiff, Plots…): o backend indexa sob demanda, no ambiente
+// do Project.toml do arquivo/notebook, e o resultado entra em jl.modules
+const pkgLoads = new Map<string, Promise<void>>()
+export function ensureJuliaPkgs(names: Iterable<string>, path: string) {
+  const out: Promise<void>[] = []
+  for (const n of names) {
+    if (!/^[A-Z]\w*$/.test(n) || jl?.modules?.[n]) continue
+    let p = pkgLoads.get(n)
+    if (!p) {
+      p = juliaIndex().then(() => api(`/api/julia-pkg?name=${encodeURIComponent(n)}&path=${encodeURIComponent(path)}`))
+        .then(r => { const m = r?.modules?.[n]; if (m && Object.keys(m).length && jl) jl.modules[n] = m })
+        .catch(() => { })
+      pkgLoads.set(n, p)
+    }
+    out.push(p)
+  }
+  return Promise.all(out)
+}
 function juliaScope(src: string) {
-  const using = ['Base', 'Core'], imported: Record<string, string | null> = {}
+  const using = ['Base', 'Core'], imported: Record<string, string | null> = {}, aliases: Record<string, string> = {}, mentioned = new Set<string>()
   for (const m of src.matchAll(/^\s*(using|import)\s+([^#\n;]+)/gm)) {
     const items = m[2]
     if (items.includes(':')) {
       const [mod, names] = items.split(':')
-      for (const n of names.split(',')) { const nm = n.trim().split(' as ')[0].trim(); if (nm) imported[nm] = mod.trim().split('.').pop()! }
+      const md = mod.trim().split('.').pop()!
+      mentioned.add(md)
+      for (const n of names.split(',')) {
+        const [nm, al] = n.trim().split(/\s+as\s+/).map(x => x.trim())
+        if (!nm) continue
+        if (al) { aliases[al] = nm === md ? md : nm; if (nm !== md) imported[al] = md } else imported[nm] = md
+      }
       continue
     }
     for (const it of items.split(',')) {
-      const mod = it.trim().split(' as ')[0].split('.').pop()!
+      const [path, al] = it.trim().split(/\s+as\s+/).map(x => x.trim())
+      const mod = (path || '').split('.').pop()!
       if (!mod) continue
-      if (m[1] === 'using') using.push(mod)
-      else imported[mod] = null
+      mentioned.add(mod)
+      if (al) aliases[al] = mod               // import ForwardDiff as FD
+      if (m[1] === 'using' && !al) using.push(mod)
+      else imported[al || mod] = null
     }
   }
-  return { using, imported }
+  return { using, imported, aliases, mentioned }
 }
 function ownNames(src: string) {
   const out = new Set<string>()
@@ -75,7 +102,11 @@ export async function juliaStatic(model: monaco.editor.ITextModel, position: mon
   const word = model.getWordUntilPosition(position)
   const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, position.column)
   const src = extraSrc + '\n' + model.getValue()
-  const { using, imported } = juliaScope(src)
+  const { using, imported, aliases, mentioned } = juliaScope(src)
+  const path = cellRegistry.get(model.uri.toString())?.path || model.uri.path
+  // pacotes do projeto ainda fora do índice: espera um pouco (a 1ª indexação leva ~2 s; depois fica em cache)
+  const pending = ensureJuliaPkgs(mentioned, path)
+  await Promise.race([pending, new Promise(r => setTimeout(r, 3500))])
   const items: monaco.languages.CompletionItem[] = []
   const seen = new Set<string>()
   const add = (name: string, kind: string, mod: string | null, rank: number, e?: any) => {
@@ -90,7 +121,8 @@ export async function juliaStatic(model: monaco.editor.ITextModel, position: mon
     for (const p of idx.packages || []) add(p, 'm', null, 0)
     for (const p of Object.keys(idx.modules || {})) add(p, 'm', null, 1)
   } else if (member) {
-    const mod = member[1].split('.').pop()!
+    const last = member[1].split('.').pop()!
+    const mod = aliases[last] || last
     for (const [n, e] of Object.entries<any>(idx.modules[mod] || {})) add(n, e[0], mod, 0, e)
   } else {
     if (!macro) for (const n of ownNames(src)) add(n, 'v', null, 0)
@@ -146,7 +178,26 @@ async function jediComplete(model: monaco.editor.ITextModel, position: monaco.Po
   return r.items.map((it: any, i: number) => ({ label: it.label, kind: KT[it.kind] ?? K.Value, insertText: it.label, range, sortText: String(i).padStart(5, '0') }))
 }
 
+/** Assim que um arquivo/célula Julia menciona um pacote (using/import), já indexa — pronto quando você digitar FD. */
+function watchJuliaImports() {
+  const scan = (m: monaco.editor.ITextModel) => {
+    if (m.getLanguageId() !== 'julia') return
+    const src = m.getValue()
+    if (!/^\s*(using|import)\s/m.test(src)) return
+    const path = cellRegistry.get(m.uri.toString())?.path || m.uri.path
+    ensureJuliaPkgs(juliaScope(src).mentioned, path)
+  }
+  const watch = (m: monaco.editor.ITextModel) => {
+    let tm = 0
+    setTimeout(() => scan(m), 300)
+    m.onDidChangeContent(() => { clearTimeout(tm); tm = window.setTimeout(() => scan(m), 1500) })
+  }
+  monaco.editor.getModels().forEach(watch)
+  monaco.editor.onDidCreateModel(watch)
+}
+
 export function registerCellProviders() {
+  watchJuliaImports()
   for (const lang of ['python', 'julia']) {
     monaco.languages.registerCompletionItemProvider(lang, {
       triggerCharacters: lang === 'python' ? ['.', '%', '/'] : ['.', '\\', '@'],

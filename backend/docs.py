@@ -17,7 +17,10 @@ from pathlib import Path
 
 from aiohttp import web, ClientSession, ClientTimeout
 
-from config import CACHE_DIR, python_path
+from config import CACHE_DIR, python_path, julia_path, ROOT
+import hashlib
+import subprocess
+import threading
 
 log = logging.getLogger("wb.docs")
 INV_DIR = CACHE_DIR / "inv"
@@ -361,7 +364,86 @@ def julia_index():
     return _jl_index
 
 
-def julia_doc(code: str, line: int, col: int):
+# ── índice de pacotes do projeto (ForwardDiff, Plots…), sob demanda ──
+# O índice geral só cobre Base, stdlib e o ambiente global. Pacotes do Project.toml do projeto são indexados
+# um a um, no ambiente do próprio projeto, e guardados por versão (do Manifest.toml).
+PKG_DIR = CACHE_DIR / "julia_pkgs"
+_pkg_mem: dict[str, dict] = {}
+_pkg_locks: dict[str, threading.Lock] = {}
+_pkg_guard = threading.Lock()
+
+
+def julia_project(path: str | None) -> Path | None:
+    p = Path(path or "").expanduser()
+    for d in [p] + list(p.parents) if str(p) not in ("", ".") else []:
+        if (d / "Project.toml").is_file():
+            return d
+    return None
+
+
+def _pkg_version(project: Path | None, name: str) -> str:
+    if not project:
+        return "global"
+    try:
+        txt = (project / "Manifest.toml").read_text("utf-8")
+        m = re.search(r"\[\[deps\." + re.escape(name) + r"\]\][^\[]*?version\s*=\s*\"([^\"]+)\"", txt, re.S)
+        return m.group(1) if m else "x"
+    except OSError:
+        return "x"
+
+
+def pkg_index(name: str, path: str | None) -> dict:
+    """{"modules": {...}, "docs": {...}} de um pacote; gera (≈2 s) na primeira vez para cada versão."""
+    if not re.fullmatch(r"[A-Za-z_]\w*", name or ""):
+        return {}
+    project = julia_project(path)
+    ver = _pkg_version(project, name)
+    key = f"{name}@{ver}-" + hashlib.md5(str(project).encode()).hexdigest()[:8]
+    if key in _pkg_mem:
+        return _pkg_mem[key]
+    with _pkg_guard:
+        lock = _pkg_locks.setdefault(key, threading.Lock())
+    with lock:
+        if key in _pkg_mem:
+            return _pkg_mem[key]
+        out = PKG_DIR / f"{key}.json"
+        if not out.exists():
+            jl = julia_path()
+            if not jl:
+                return {}
+            PKG_DIR.mkdir(parents=True, exist_ok=True)
+            argv = [jl, "--startup-file=no"] + ([f"--project={project}"] if project else []) + \
+                   [str(ROOT / "backend" / "julia" / "index.jl"), str(out), "--only", name]
+            try:
+                subprocess.run(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=240)
+            except Exception as e:
+                log.info("índice de %s: %s", name, e)
+        try:
+            d = json.loads(out.read_text("utf-8"))
+            res = {"modules": d.get("modules", {}), "docs": d.get("docs", {})}
+        except Exception:
+            res = {"modules": {}, "docs": {}}
+        _pkg_mem[key] = res
+        return res
+
+
+async def handle_julia_pkg(request: web.Request):
+    """Índice (sem docstrings longas) de um pacote do projeto, para o autocompletar."""
+    name, path = request.query.get("name", ""), request.query.get("path")
+    loop = asyncio.get_running_loop()
+    res = await loop.run_in_executor(net, pkg_index, name, path)
+    return web.json_response({"modules": res.get("modules", {})})
+
+
+def julia_aliases(code: str) -> dict[str, str]:
+    """`import ForwardDiff as FD`, `using ForwardDiff: ForwardDiff as FD` → {"FD": "ForwardDiff"}."""
+    al = {}
+    for a, b in re.findall(r"\b([A-Za-z_]\w*)\s+as\s+([A-Za-z_]\w*)", code):
+        al[b] = a
+    return al
+
+
+def julia_doc(code: str, line: int, col: int, path: str | None = None):
     lines = code.split("\n")
     text = lines[line - 1] if 0 < line <= len(lines) else ""
     s = col
@@ -388,8 +470,20 @@ def julia_doc(code: str, line: int, col: int):
             if m:
                 using.insert(0, m)
     parts = expr.split(".")
+    aliases = julia_aliases(code)
+    if len(parts) > 1 and parts[-2] in aliases:
+        parts[-2] = aliases[parts[-2]]
     name = parts[-1]
     module = None
+    # pacote do projeto fora do índice geral: indexa sob demanda (qualificado ou via using)
+    extra_docs = {}
+    for cand in ([parts[-2]] if len(parts) > 1 else []) + [m for m in using if m not in mods]:
+        if cand in mods or not re.fullmatch(r"[A-Z]\w*", cand):
+            continue
+        pi = pkg_index(cand, path)
+        if pi.get("modules", {}).get(cand):
+            mods = {**mods, cand: pi["modules"][cand]}
+            extra_docs.update(pi.get("docs", {}))
     if len(parts) > 1 and parts[-2] in mods:
         module = parts[-2]
     else:
@@ -404,7 +498,7 @@ def julia_doc(code: str, line: int, col: int):
                     break
     entry = mods.get(module, {}).get(name) if module else None
     full = f"{module}.{name}" if module else name
-    docs = idx.get("docs", {})
+    docs = {**idx.get("docs", {}), **extra_docs}
     doc = docs.get(full, "")
     url = search = None
     base = JL_LIBS.get(module or "")
@@ -434,7 +528,7 @@ async def handle_docs(request: web.Request):
     loop = asyncio.get_running_loop()
     try:
         if lang == "julia":
-            res = await loop.run_in_executor(net, julia_doc, d["code"], d["line"], d["col"])
+            res = await loop.run_in_executor(net, julia_doc, d["code"], d["line"], d["col"], d.get("path"))
         else:
             res = await loop.run_in_executor(pool, python_doc, d["code"], d["line"], d["col"], d.get("path"))
     except Exception as e:

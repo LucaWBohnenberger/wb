@@ -7,12 +7,14 @@ using Markdown, InteractiveUtils
 import REPL, Pkg
 
 const OUT = ARGS[1]
+# modo "um pacote": julia --project=<projeto> index.jl saída.json --only ForwardDiff[,Outro]
+const ONLY = length(ARGS) >= 3 && ARGS[2] == "--only" ? String.(split(ARGS[3], ",")) : nothing
 const STDLIBS = [:LinearAlgebra, :Statistics, :Random, :Printf, :Dates, :SparseArrays, :Test, :Distributed,
                  :DelimitedFiles, :InteractiveUtils, :Markdown, :Profile, :Logging, :Serialization, :Unicode, :Pkg,
                  :Base64, :SHA, :UUIDs, :Downloads, :TOML, :Mmap, :SharedArrays, :FileWatching, :Sockets]
 
-mods = Module[Base, Core, Base.Iterators, Base.Threads, Base.Math, Base.Filesystem]
-for s in STDLIBS
+mods = ONLY === nothing ? Module[Base, Core, Base.Iterators, Base.Threads, Base.Math, Base.Filesystem] : Module[]
+for s in (ONLY === nothing ? STDLIBS : Symbol[])
     try
         @eval using $s
         push!(mods, getfield(Main, s))
@@ -20,14 +22,14 @@ for s in STDLIBS
     end
 end
 
-deps = try
+deps = ONLY !== nothing ? ONLY : try
     collect(keys(Pkg.project().dependencies))
 catch
     String[]
 end
 const SKIP = Set(["IJulia", "LanguageServer", "SymbolServer", "StaticLint", "Revise", "PackageCompiler", "Conda", "PyCall", "PythonCall"])
 for d in deps
-    d in SKIP && continue
+    ONLY === nothing && d in SKIP && continue
     try
         @eval using $(Symbol(d))
         push!(mods, getfield(Main, Symbol(d)))
@@ -97,6 +99,13 @@ for mod in mods
     entries = Dict{String,Any}()
     ns = try names(mod) catch; Symbol[] end
     mod in (Base, Core) && (ns = unique!(vcat(ns, filter(n -> !startswith(string(n), "#") && Base.isexported(mod, n), names(mod; all = true)))))
+    # pacotes costumam ser usados qualificados (FD.gradient): inclui também os nomes públicos ou documentados
+    if !(mod in (Base, Core)) && !(mod in getfield.(Ref(Main), filter(s -> isdefined(Main, s), STDLIBS)))
+        pub(n) = (isdefined(Base, :ispublic) && Base.ispublic(mod, n)) || docmd(mod, n) !== nothing
+        own(n) = try v = getglobal(mod, n); !(v isa Function || v isa Type) || parentmodule(v) === mod catch; false end
+        extra = filter(n -> (c = string(n)[1]; c != '#' && c != '_') && isdefined(mod, n) && own(n) && pub(n), names(mod; all = true))
+        ns = unique!(vcat(ns, extra))
+    end
     for n in ns
         s = string(n)
         (startswith(s, "#") || n == nameof(mod)) && continue
@@ -115,11 +124,13 @@ for mod in mods
 end
 
 latex = Dict{String,String}()
-for (k, v) in REPL.REPLCompletions.latex_symbols
-    latex[k] = v
-end
-for (k, v) in REPL.REPLCompletions.emoji_symbols
-    latex[k] = v
+if ONLY === nothing
+    for (k, v) in REPL.REPLCompletions.latex_symbols
+        latex[k] = v
+    end
+    for (k, v) in REPL.REPLCompletions.emoji_symbols
+        latex[k] = v
+    end
 end
 
 keywords = ["function", "end", "if", "elseif", "else", "for", "while", "begin", "let", "struct", "mutable struct",

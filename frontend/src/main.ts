@@ -108,7 +108,7 @@ function buildLayout() {
   dragResize(sres, 'x', () => sidebar.offsetWidth, v => setVar('--side-w', Math.max(170, Math.min(700, v))))
 
   // centro: editores + painel inferior
-  const main = h('div', { class: 'main' })
+  const main = h('div', { class: 'app-main' })
   const area = h('div', { class: 'editor-area' })
   main.append(area)
   editors.mount(area)
