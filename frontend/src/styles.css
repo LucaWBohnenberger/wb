@@ -220,6 +220,12 @@ kbd { background: #ffffff12; border: 1px solid #ffffff22; border-bottom-width: 2
 .cell .ctools { position: absolute; right: 6px; top: -12px; display: none; background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 6px; z-index: 5; padding: 1px; }
 .cell:hover .ctools, .cell.sel .ctools { display: flex; }
 .cell .outputs { padding: 6px 4px 2px 8px; font: 13px/1.45 var(--mono); overflow-x: auto; position: relative; }
+.cell .sec { position: relative; }
+.cell .coll { position: absolute; left: -9px; top: 0; bottom: 0; width: 6px; border-radius: 3px; cursor: pointer; z-index: 2; }
+.cell .coll:hover { background: var(--accent-2); }
+.cell:hover .coll { background: #ffffff14; }
+.cell:hover .coll:hover { background: var(--accent-2); }
+.cell:not(.out-hidden) .sec.out:has(> .outputs:empty) .coll { display: none; }
 .cell .fold-ph { display: none; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border: 1px dashed var(--border-strong); border-radius: 6px; color: var(--fg-dim); font: 12px var(--mono); cursor: pointer; overflow: hidden; white-space: nowrap; }
 .cell .fold-ph:hover { color: var(--fg); border-color: var(--accent-2); background: var(--accent-soft); }
 .cell .fold-ph .ph-txt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }

@@ -70,7 +70,11 @@ class Cell {
       ibtn('trash', t('Excluir célula (D D)'), () => nb.remove([this])))
     this.srcPh = h('div', { class: 'fold-ph src', title: t('Mostrar código'), onclick: () => this.setSourceHidden(false) })
     this.outPh = h('div', { class: 'fold-ph out', title: t('Mostrar saída'), onclick: () => this.setOutputsHidden(false) })
-    this.body = h('div', { class: 'body' }, this.srcPh, this.type === 'markdown' ? this.mdView : null, this.edHost, this.out.el, this.outPh)
+    // barra à esquerda de cada parte (como no JupyterLab): clique recolhe/mostra o código ou a saída
+    const coll = (title: string, f: () => void) => h('div', { class: 'coll', title, onmousedown: (e: MouseEvent) => e.stopPropagation(), onclick: (e: MouseEvent) => { e.stopPropagation(); f() } })
+    this.body = h('div', { class: 'body' },
+      h('div', { class: 'sec src' }, coll(t('Recolher/mostrar código (Shift+O)'), () => this.setSourceHidden(!this.sourceHidden)), this.srcPh, this.type === 'markdown' ? this.mdView : null, this.edHost),
+      h('div', { class: 'sec out' }, coll(t('Recolher/mostrar saída (O)'), () => this.setOutputsHidden(!this.outputsHidden)), this.out.el, this.outPh))
     this.el = h('div', { class: 'cell', onmousedown: () => nb.select(this) }, h('div', { class: 'gut' }, run, this.countEl), this.body, tools, this.timeEl)
     this.out.el.addEventListener('dblclick', () => this.setOutputsHidden(true))
     const jm = this.metadata.jupyter || {}
@@ -393,6 +397,8 @@ export class NotebookTab implements Tab {
       ibtn('stop', t('Interromper (I I)'), () => this.kernel?.interrupt()),
       ibtn('restart', t('Reiniciar kernel (0 0)'), () => this.restart()),
       b('restart', t('Reiniciar e executar tudo'), () => this.restart(true), t('Reiniciar e executar')),
+      ibtn('collapse', t('Recolher/expandir o código de todas as células'), () => { const v = this.cells.some(c => !c.sourceHidden); this.cells.forEach(c => c.setSourceHidden(v)) }),
+      ibtn('output', t('Recolher/expandir todas as saídas'), () => { const v = this.cells.some(c => c.type === 'code' && !c.outputsHidden); this.cells.forEach(c => { if (c.type === 'code') c.setOutputsHidden(v) }) }),
       ibtn('eraser', t('Limpar todas as saídas'), () => { for (const c of this.cells) c.out.clear(); this.changed() }),
       ibtn('more', t('Mais'), (e) => menu(e.clientX, e.clientY, [
         { label: t('Executar acima'), action: () => this.runCells(this.cells.slice(0, this.sel)) },

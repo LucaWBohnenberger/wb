@@ -280,6 +280,9 @@ const EN: Record<string, string> = {
   '{n} linhas': '{n} lines',
   '{n} itens': '{n} items',
   'Saída recolhida': 'Output collapsed',
+  'Recolher/mostrar código (Shift+O)': 'Collapse/expand code (Shift+O)',
+  'Recolher/expandir o código de todas as células': 'Collapse/expand the code of all cells',
+  'Recolher/expandir todas as saídas': 'Collapse/expand all outputs',
   '1 item': '1 item',
   '1 linha': '1 line',
 }
