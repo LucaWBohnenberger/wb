@@ -4,7 +4,7 @@ import './styles.css'
 import 'katex/dist/katex.min.css'
 import { monaco } from './monaco'
 import { keymap } from './keymap'
-import { h, icon, ibtn, api, events, toast, prompt, dragResize, basename, rel, quickPick, initTooltips } from './ui'
+import { h, icon, ibtn, api, events, toast, prompt, dragResize, basename, rel, quickPick, initTooltips, isAbs } from './ui'
 import { t, lang as uiLang, setLang } from './i18n'
 import { buildTitlebar } from './titlebar'
 import { openFolderDialog, openFileDialog, openRecent, newWindow, openFolderInNewWindow, cloneRepo, closeFolder, switchFolder, removeRecent } from './workspace'
@@ -402,7 +402,7 @@ async function newFile() {
   const ext = nb ? '.ipynb' : v
   const name = await prompt(t('Nome do arquivo'), nb ? 'Untitled.ipynb' : ext ? 'untitled' + ext : '', t('pasta/arquivo') + (ext || '.txt'))
   if (!name) return
-  const path = name.startsWith('/') ? name : app.folder + '/' + (ext && !name.endsWith(ext) ? name + ext : name)
+  const path = isAbs(name) ? name : app.folder + '/' + (ext && !name.endsWith(ext) ? name + ext : name)
   const r = await api('/api/fs', { op: 'touch', path, language: v === 'nb-julia' ? 'julia' : 'python' })
   if (r.error) { toast(r.error, 'err'); return }
   events.emit('fs-changed')

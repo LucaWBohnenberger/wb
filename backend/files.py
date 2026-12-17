@@ -108,7 +108,13 @@ async def op(request: web.Request):
             os.rename(src, dst)
         elif kind == "delete":
             p = _abs(d["path"])
-            # manda para a lixeira (gio) quando possível; recuperável
+            # manda para a lixeira quando possível (recuperável): send2trash funciona em Windows/macOS/Linux
+            try:
+                from send2trash import send2trash
+                await asyncio.get_running_loop().run_in_executor(None, send2trash, str(p))
+                return web.json_response({"ok": True, "trash": True})
+            except Exception:
+                pass
             trash = shutil.which("gio")
             if trash:
                 proc = await asyncio.create_subprocess_exec(trash, "trash", str(p))
@@ -156,7 +162,7 @@ async def listing(request: web.Request):
     rg = shutil.which("rg")
     files = []
     if rg:
-        proc = await asyncio.create_subprocess_exec(rg, "--files", "--hidden", "-g", "!.git", cwd=root,
+        proc = await asyncio.create_subprocess_exec(rg, "--files", "--hidden", "--path-separator", "/", "-g", "!.git", cwd=root,
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         out, _ = await proc.communicate()
         files = out.decode(errors="replace").splitlines()[:50000]
@@ -164,7 +170,7 @@ async def listing(request: web.Request):
         for dp, dns, fns in os.walk(root):
             dns[:] = [d for d in dns if d not in IGNORE]
             for f in fns:
-                files.append(os.path.relpath(os.path.join(dp, f), root))
+                files.append(os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/"))
                 if len(files) > 50000:
                     break
     files.sort(key=lambda f: (f.count("/"), f))
@@ -180,7 +186,7 @@ async def search(request: web.Request):
     rg = shutil.which("rg")
     if not rg:
         return web.json_response({"error": "ripgrep (rg) não encontrado"})
-    args = [rg, "--json", "-m", "200", "--max-columns", "400"]
+    args = [rg, "--json", "--path-separator", "/", "-m", "200", "--max-columns", "400"]
     if not d.get("regex"):
         args.append("-F")
     if not d.get("case"):

@@ -1,7 +1,7 @@
 // Git: painel de controle de versão, histórico em grafo, marcações na margem, blame e editor de merge com IA.
 import { t } from './i18n'
 import { monaco, baseOptions, languageOf } from './monaco'
-import { h, icon, ibtn, api, qs, toast, events, basename, rel, quickPick, prompt, confirm, menu, debounce, timeAgo, choose } from './ui'
+import { h, icon, ibtn, api, qs, toast, events, basename, rel, quickPick, prompt, confirm, menu, debounce, timeAgo, choose, upath } from './ui'
 import { app } from './state'
 import { openNotebookGitDiff } from './nbdiff'
 /** .ipynb abre o diff por célula; o resto, o diff de texto. */
@@ -421,7 +421,7 @@ async function aiResolveBlock(model: monaco.editor.ITextModel, c: Conflict) {
   const ctxStart = Math.max(1, c.start - 30), ctxEnd = Math.min(model.getLineCount(), c.end + 30)
   const context = model.getValueInRange(new monaco.Range(ctxStart, 1, ctxEnd, model.getLineMaxColumn(ctxEnd)))
   const tt = toast('✻ ' + t('Claude está resolvendo o conflito…'), 'info', 0)
-  const prompt_ = `Resolva este conflito de merge do git (arquivo ${model.uri.path}). Combine as intenções dos dois lados.\n` +
+  const prompt_ = `Resolva este conflito de merge do git (arquivo ${upath(model.uri)}). Combine as intenções dos dois lados.\n` +
     `Contexto ao redor:\n\`\`\`\n${context}\n\`\`\`\n\nLado atual (${c.oursLabel}):\n\`\`\`\n${c.ours}\`\`\`\n` + (c.baseText != null ? `Base comum:\n\`\`\`\n${c.baseText}\`\`\`\n` : '') +
     `Lado entrante (${c.theirsLabel}):\n\`\`\`\n${c.theirs}\`\`\`\n\nResponda com uma frase curta explicando a decisão e depois SÓ o trecho resolvido (sem marcadores) num único bloco de código.`
   const r = await api('/api/ai/ask', { prompt: prompt_, cwd: app.folder }).catch(e => ({ ok: false, text: String(e) }))
@@ -531,7 +531,7 @@ export function setupGutter() {
   const update = debounce(async () => {
     const model = ed.getModel()
     if (!model || model.uri.scheme !== 'file' || !app.git) { gutterDecos = ed.deltaDecorations(gutterDecos, []); return }
-    const path = model.uri.path
+    const path = upath(model.uri)
     const status = app.gitFiles.get(path)
     let head = headCache.get(path)
     if (!head || Date.now() - head.at > 15000) {
@@ -552,7 +552,7 @@ export function setupGutter() {
   events.on('git-blame-line', async (e: monaco.editor.ICodeEditor) => {
     const model = e.getModel(), pos = e.getPosition()
     if (!model || !pos || !app.git) return
-    const r = await api('/api/git/blame?' + qs({ root: app.git.root, file: rel(model.uri.path, app.git.root) }))
+    const r = await api('/api/git/blame?' + qs({ root: app.git.root, file: rel(upath(model.uri), app.git.root) }))
     const b = r.lines[pos.lineNumber - 1]
     if (!b) { toast(t('Linha ainda não commitada'), 'info'); return }
     toast(`${b.hash} · ${b.author} · ${timeAgo(b.time)}\n${b.summary}`, 'info', 8000)

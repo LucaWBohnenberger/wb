@@ -20,7 +20,7 @@ VENV_BIN = Path(sys.executable).parent
 
 def command(lang: str):
     if lang == "python":
-        exe = VENV_BIN / "basedpyright-langserver"
+        exe = VENV_BIN / ("basedpyright-langserver" + (".exe" if os.name == "nt" else ""))
         if exe.exists():
             return [str(exe), "--stdio"]
         return None

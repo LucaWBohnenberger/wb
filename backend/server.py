@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from aiohttp import web
 
+import compat
+compat.install_json_fix()
 import config
 import claude
 import docs
@@ -53,7 +55,20 @@ async def info(request):
 async def set_settings(request):
     return web.json_response(config.save_settings(await request.json()))
 
-WB_LAUNCHER = str(Path(__file__).resolve().parent.parent / "wb")
+WB_LAUNCHER = str(Path(__file__).resolve().parent / "launch.py")
+
+# diálogo de arquivos com tkinter (Windows, macOS e Linux sem zenity); roda num processo à parte
+_TK_PICK = r"""
+import sys, json, tkinter as tk
+from tkinter import filedialog as fd
+mode, title, start = sys.argv[1:4]
+r = tk.Tk(); r.withdraw(); r.attributes('-topmost', True)
+if mode == 'folder': p = fd.askdirectory(title=title, initialdir=start); out = [p] if p else []
+elif mode == 'files': out = list(fd.askopenfilenames(title=title, initialdir=start))
+elif mode == 'save': p = fd.asksaveasfilename(title=title, initialdir=start); out = [p] if p else []
+else: p = fd.askopenfilename(title=title, initialdir=start); out = [p] if p else []
+print(json.dumps(out))
+"""
 
 
 async def pick(request):
@@ -61,9 +76,15 @@ async def pick(request):
     d = await request.json()
     mode = d.get("mode", "folder")
     start = os.path.expanduser(d.get("start") or STATE["folder"])
-    zen = shutil.which("zenity")
+    zen = shutil.which("zenity") if not (compat.IS_WIN or compat.IS_MAC) else None
     if not zen:
-        return web.json_response({"error": "nodialog"})
+        try:
+            proc = await asyncio.create_subprocess_exec(sys.executable, "-c", _TK_PICK, mode, d.get("title", "WB"), start,
+                                                        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+            out, _ = await proc.communicate()
+            return web.json_response({"paths": [compat.norm_path(p) for p in json.loads(out or b"[]")]})
+        except Exception:
+            return web.json_response({"error": "nodialog"})
     args = [zen, "--file-selection", "--title=" + d.get("title", "WB"), "--filename=" + start.rstrip("/") + "/"]
     if mode == "folder":
         args.append("--directory")
@@ -81,7 +102,7 @@ async def new_window(request):
     d = await request.json()
     p = os.path.expanduser(d.get("path") or str(Path.home()))
     env = {k: v for k, v in os.environ.items()}
-    subprocess.Popen([WB_LAUNCHER, p], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    subprocess.Popen([sys.executable, WB_LAUNCHER, p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, **compat.detach_kwargs())
     return web.json_response({"ok": True})
 
 
@@ -168,6 +189,18 @@ async def term_create(request):
         env["FORCE_CODE_TERMINAL"] = "true"
     elif kind == "run":
         f = d["file"]
+        if compat.IS_WIN:
+            q = compat.ps_quote
+            exe = (config.julia_path() or "julia") if f.endswith(".jl") else (d.get("python") or config.python_path())
+            args = ["--project=@.", f] if f.endswith(".jl") else ["-u", f]
+            cmd = "& " + " ".join(q(x) for x in [exe] + args)
+            sh = compat.default_shell()[0]
+            argv = [sh, "-NoLogo", "-NoExit", "-Command",
+                    f"Write-Host ('▶ ' + {q(cmd)}) -ForegroundColor Magenta; {cmd}; "
+                    "Write-Host ''; Write-Host ('[processo terminou com código ' + $LASTEXITCODE + ']') -ForegroundColor DarkGray"]
+            cwd = d.get("cwd") or os.path.dirname(f)
+            terminal.create(tid, argv, cwd, env)
+            return web.json_response({"id": tid})
         if f.endswith(".jl"):
             jl = config.julia_path() or "julia"
             cmd = f"{shlex.quote(jl)} --project=@. {shlex.quote(f)}"
@@ -179,7 +212,7 @@ async def term_create(request):
                              f"code=$?; printf '\\n\\033[38;5;245m[processo terminou com código %s]\\033[0m\\n' $code; exec {shell} -i"]
         cwd = d.get("cwd") or os.path.dirname(f)
     else:
-        argv = [os.environ.get("SHELL", "/bin/bash"), "-i"]
+        argv = compat.default_shell()
     terminal.create(tid, argv, cwd, env)
     return web.json_response({"id": tid})
 
@@ -343,7 +376,7 @@ def main():
     a = ap.parse_args()
     logging.basicConfig(level=logging.DEBUG if a.debug else logging.INFO, format="%(asctime)s %(name)s %(message)s")
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
-    folder = str(Path(a.folder).expanduser().resolve())
+    folder = compat.norm_path(str(Path(a.folder).expanduser().resolve()))
     if os.path.isfile(folder):
         STATE["open"] = folder
         folder = os.path.dirname(folder)
@@ -381,8 +414,17 @@ def main():
             Path(a.port_file).write_text(str(port))
         stop = asyncio.Event()
         loop = asyncio.get_running_loop()
-        for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-            loop.add_signal_handler(s, stop.set)
+        for s in (signal.SIGINT, signal.SIGTERM, getattr(signal, "SIGHUP", None)):
+            try:
+                if s is not None:
+                    loop.add_signal_handler(s, stop.set)
+            except (NotImplementedError, RuntimeError):
+                pass   # Windows: o loop não trata sinais; Ctrl+C / fechar a janela encerram o processo
+        if compat.IS_WIN:
+            async def _tick():   # deixa o Ctrl+C ser entregue (o Proactor só acorda com eventos)
+                while not stop.is_set():
+                    await asyncio.sleep(0.5)
+            asyncio.ensure_future(_tick())
         await stop.wait()
         await runner.cleanup()
 

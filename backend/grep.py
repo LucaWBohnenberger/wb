@@ -24,7 +24,8 @@ MAX_FILES = 400
 
 
 def scope_root(scope: str, folder: str) -> str:
-    return {"home": str(Path.home()), "root": "/"}.get(scope, folder)
+    root = os.path.splitdrive(folder)[0] + "/" if os.name == "nt" else "/"
+    return {"home": str(Path.home()), "root": root}.get(scope, folder)
 
 
 def _excludes(scope: str):
@@ -42,7 +43,7 @@ def _excludes(scope: str):
 
 
 def rg_text_args(d: dict, scope: str):
-    a = [shutil.which("rg") or "rg", "--json", "--max-columns", "300", "--max-columns-preview", "--max-filesize", "4M",
+    a = [shutil.which("rg") or "rg", "--json", "--path-separator", "/", "--max-columns", "300", "--max-columns-preview", "--max-filesize", "4M",
          "-m", "50", "--threads", str(os.cpu_count() or 4)]
     if scope in ("home", "root"):
         a += ["--no-ignore-parent", "--one-file-system"]
@@ -67,7 +68,7 @@ class FileIndex:
         self.building: dict[str, asyncio.Task] = {}
 
     async def _build(self, root: str, scope: str):
-        args = [shutil.which("rg") or "rg", "--files", "--hidden", "--threads", str(os.cpu_count() or 4)]
+        args = [shutil.which("rg") or "rg", "--files", "--hidden", "--path-separator", "/", "--threads", str(os.cpu_count() or 4)]
         if scope in ("home", "root"):
             args += ["--one-file-system", "--no-ignore-parent"]
         args += _excludes(scope)

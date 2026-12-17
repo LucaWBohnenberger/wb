@@ -1,6 +1,6 @@
 // Cliente LSP mínimo e rápido sobre WebSocket (o backend repassa ao servidor de linguagem via stdio).
 import { monaco } from './monaco'
-import { api, qs, wsUrl, events, toast } from './ui'
+import { api, qs, wsUrl, events, toast, fileUri } from './ui'
 import { app } from './state'
 
 type Pending = { resolve: (v: any) => void, reject: (e: any) => void }
@@ -23,7 +23,7 @@ const md = (c: any): monaco.IMarkdownString[] => {
   if (c.language) return [{ value: '```' + c.language + '\n' + c.value + '\n```' }]
   return []
 }
-const uriPath = (u: string) => decodeURIComponent(u.replace(/^file:\/\//, ''))
+const uriPath = (u: string) => decodeURIComponent(u.replace(/^file:\/\//, '')).replace(/^\/([A-Za-z]:)/, (_, d) => d.toUpperCase())
 
 export class LspClient {
   ws: WebSocket | null = null
@@ -88,8 +88,8 @@ export class LspClient {
     const root = app.folder
     try {
       const res = await this.request('initialize', {
-        processId: null, rootUri: 'file://' + root, rootPath: root,
-        workspaceFolders: [{ uri: 'file://' + root, name: root.split('/').pop() }],
+        processId: null, rootUri: fileUri(root), rootPath: root,
+        workspaceFolders: [{ uri: fileUri(root), name: root.split('/').pop() }],
         initializationOptions: {},
         capabilities: {
           workspace: { configuration: true, workspaceFolders: true, applyEdit: true, didChangeConfiguration: { dynamicRegistration: true } },
@@ -147,7 +147,7 @@ export class LspClient {
         if (!it.section) return s
         return it.section.split('.').reduce((o: any, k: string) => o?.[k], s) ?? null
       })
-    } else if (m.method === 'workspace/workspaceFolders') result = [{ uri: 'file://' + app.folder, name: app.folder.split('/').pop() }]
+    } else if (m.method === 'workspace/workspaceFolders') result = [{ uri: fileUri(app.folder), name: app.folder.split('/').pop() }]
     else if (m.method === 'workspace/applyEdit') { applyWorkspaceEdit(m.params.edit); result = { applied: true } }
     this.send({ id: m.id, result })
   }

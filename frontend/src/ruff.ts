@@ -1,6 +1,6 @@
 // Ruff integrado: avisos de lint enquanto você digita (com correções no Ctrl+.), "corrigir tudo" e formatação de Python.
 import { monaco } from './monaco'
-import { api, debounce, toast } from './ui'
+import { api, debounce, toast, upath } from './ui'
 import { t } from './i18n'
 import { app } from './state'
 
@@ -10,7 +10,7 @@ type Item = { code: string, message: string, url?: string, row: number, col: num
 const fixes = new WeakMap<monaco.editor.ITextModel, Map<string, Item>>()
 const attached = new WeakSet<monaco.editor.ITextModel>()
 export const ruffEnabled = () => app.settings?.ruff !== false
-const pathOf = (m: monaco.editor.ITextModel) => m.uri.path
+const pathOf = (m: monaco.editor.ITextModel) => upath(m.uri)
 const isCell = (m: monaco.editor.ITextModel) => m.uri.scheme === 'wncell'
 const key = (r: { startLineNumber: number, startColumn: number }, code: string) => `${r.startLineNumber}:${r.startColumn}:${code}`
 

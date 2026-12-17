@@ -242,7 +242,11 @@ export function dragResize(handle: HTMLElement, axis: 'x' | 'y', get: () => numb
 }
 
 export const basename = (p: string) => p.split('/').filter(Boolean).pop() || p
-export const dirname = (p: string) => p.replace(/\/[^/]*$/, '') || '/'
+export const dirname = (p: string) => { const d = p.replace(/\/[^/]*$/, '') || '/'; return /^[A-Za-z]:$/.test(d) ? d + '/' : d }
+/** Windows: os caminhos chegam do backend como C:/pasta/arq (barras normais); a URI do Monaco tem /C:/… */
+export const upath = (u: { path: string }) => u.path.replace(/^\/([A-Za-z]:)/, (_, d) => d.toUpperCase())
+export const fileUri = (p: string) => 'file://' + (p.startsWith('/') ? '' : '/') + p
+export const isAbs = (p: string) => /^(\/|[A-Za-z]:[\\/])/.test(p)
 export const extname = (p: string) => { const b = basename(p); const i = b.lastIndexOf('.'); return i > 0 ? b.slice(i + 1).toLowerCase() : '' }
 export function rel(p: string, root: string) { return p.startsWith(root + '/') ? p.slice(root.length + 1) : p }
 export function debounce<T extends (...a: any[]) => void>(fn: T, ms: number): T {

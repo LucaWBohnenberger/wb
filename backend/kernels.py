@@ -31,7 +31,7 @@ def kernelspecs():
     for name, info in ksm().get_all_specs().items():
         spec = info["spec"]
         exe = (spec.get("argv") or [""])[0]
-        if exe.startswith("/") and not os.path.exists(exe):
+        if os.path.isabs(exe) and not os.path.exists(exe):
             continue  # kernel cujo interpretador foi apagado (ex.: venv temporário): não oferecer
         out.append({"name": name, "display": spec.get("display_name", name), "language": spec.get("language", "")})
     out.sort(key=lambda k: (k["language"] != "python", k["language"] != "julia", k["display"]))

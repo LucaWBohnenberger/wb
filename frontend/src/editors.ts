@@ -1,6 +1,6 @@
 // Abas e editores: arquivos de texto (um Monaco compartilhado), notebooks, imagens, diffs (git e Claude).
 import { monaco, baseOptions, languageOf, juliaSmartEnd, scopedCommand } from './monaco'
-import { h, icon, ibtn, api, qs, toast, events, basename, dirname, extname, rel, menu, prompt, confirm, debounce, choose, fileIcon } from './ui'
+import { h, icon, ibtn, api, qs, toast, events, basename, dirname, extname, rel, menu, prompt, confirm, debounce, choose, fileIcon, upath } from './ui'
 import { t as tr } from './i18n'
 import { Preview } from './preview'
 import { app } from './state'
@@ -101,7 +101,7 @@ class Editors {
     const model = ed.getModel(), sel = ed.getSelection()
     if (!model || !sel || model.uri.scheme !== 'file') return
     events.emit('selection', {
-      text: model.getValueInRange(sel), filePath: model.uri.path, fileUrl: model.uri.toString(),
+      text: model.getValueInRange(sel), filePath: upath(model.uri), fileUrl: model.uri.toString(),
       selection: { start: { line: sel.startLineNumber - 1, character: sel.startColumn - 1 }, end: { line: sel.endLineNumber - 1, character: sel.endColumn - 1 }, isEmpty: sel.isEmpty() },
     })
   }, 120)
@@ -429,7 +429,7 @@ class Editors {
       }
     }
     const { consoles } = await import('./console')
-    consoles.run(model.uri.path, model.getLanguageId(), code)
+    consoles.run(upath(model.uri), model.getLanguageId(), code)
     if (advance) {
       const target = Math.min(endLine + 1, model.getLineCount())
       let ln = target
@@ -444,7 +444,7 @@ class Editors {
     if (!model || !sel) return
     const code = sel.isEmpty() ? model.getLineContent(sel.startLineNumber) : model.getValueInRange(sel)
     const { consoles } = await import('./console')
-    consoles.run(model.uri.path, model.getLanguageId(), code)
+    consoles.run(upath(model.uri), model.getLanguageId(), code)
   }
 
   // ── documentação ──
@@ -458,7 +458,7 @@ class Editors {
     const { docsView } = await import('./docs')
     docsView.lookup({
       language: lang, code: (before ? before + '\n' : '') + model.getValue(), line: pos.lineNumber + offset, col: pos.column - 1,
-      path: extra.path || (model.uri.scheme === 'file' ? model.uri.path : null), kernel: extra.kernel, cellCode: model.getValue(), cellPos: pos,
+      path: extra.path || (model.uri.scheme === 'file' ? upath(model.uri) : null), kernel: extra.kernel, cellCode: model.getValue(), cellPos: pos,
     })
   }
 
@@ -466,7 +466,7 @@ class Editors {
   atMention(ed: monaco.editor.ICodeEditor) {
     const model = ed.getModel(), sel = ed.getSelection()
     if (!model || !sel || model.uri.scheme !== 'file') return
-    events.emit('at-mention', { filePath: model.uri.path, lineStart: sel.startLineNumber - 1, lineEnd: sel.endLineNumber - 1 })
+    events.emit('at-mention', { filePath: upath(model.uri), lineStart: sel.startLineNumber - 1, lineEnd: sel.endLineNumber - 1 })
   }
 
   async inlineEdit(ed: monaco.editor.ICodeEditor) {
@@ -481,7 +481,7 @@ class Editors {
     const instr = await prompt(tr('Claude: o que fazer com o trecho selecionado?'), '', tr('ex.: vetorize com numpy, adicione type hints, corrija o bug…'))
     if (!instr) return
     const original = model.getValueInRange(sel)
-    const path = model.uri.scheme === 'file' ? model.uri.path : 'notebook'
+    const path = model.uri.scheme === 'file' ? upath(model.uri) : 'notebook'
     const t = toast('✻ ' + tr('Claude está editando…'), 'info', 0)
     const prompt_ = `Arquivo: ${path} (linguagem: ${model.getLanguageId()}).\nContexto (arquivo completo, para referência):\n\`\`\`\n${model.getValue().slice(0, 60000)}\n\`\`\`\n\n` +
       `Reescreva APENAS o trecho abaixo (linhas ${sel.startLineNumber}-${sel.endLineNumber}) seguindo a instrução: "${instr}".\n` +
@@ -510,7 +510,7 @@ class Editors {
     if (!model || !pos) return
     const markers = monaco.editor.getModelMarkers({ resource: model.uri }).filter(m => m.startLineNumber <= pos.lineNumber && m.endLineNumber >= pos.lineNumber)
     const msg = markers.map(m => `- linha ${m.startLineNumber}: ${m.message}`).join('\n') || '(sem diagnósticos nesta linha)'
-    events.emit('chat-send', `Explique e corrija os problemas abaixo em ${rel(model.uri.path, app.folder)}:\n${msg}\n\nLinha ${pos.lineNumber}: \`${model.getLineContent(pos.lineNumber).trim()}\``)
+    events.emit('chat-send', `Explique e corrija os problemas abaixo em ${rel(upath(model.uri), app.folder)}:\n${msg}\n\nLinha ${pos.lineNumber}: \`${model.getLineContent(pos.lineNumber).trim()}\``)
   }
 }
 

@@ -1,7 +1,7 @@
 // Notebooks Jupyter (.ipynb) com kernels Python/Julia.
 import { t } from './i18n'
 import { monaco, baseOptions, juliaSmartEnd, scopedCommand } from './monaco'
-import { h, icon, ibtn, api, qs, toast, events, basename, quickPick, menu, debounce, confirm, dirname } from './ui'
+import { h, icon, ibtn, api, qs, toast, events, basename, quickPick, menu, debounce, confirm, dirname, fileUri } from './ui'
 import { app } from './state'
 import { editors, Tab } from './editors'
 import { Kernel } from './kernel'
@@ -599,7 +599,7 @@ export class NotebookTab implements Tab {
     const sel = c.editor?.getSelection()
     if (!sel) return
     events.emit('selection', {
-      text: c.model.getValueInRange(sel), filePath: this.path, fileUrl: 'file://' + this.path,
+      text: c.model.getValueInRange(sel), filePath: this.path, fileUrl: fileUri(this.path),
       selection: { start: { line: sel.startLineNumber - 1, character: sel.startColumn - 1 }, end: { line: sel.endLineNumber - 1, character: sel.endColumn - 1 }, isEmpty: sel.isEmpty() },
       cell: this.cells.indexOf(c),
     })

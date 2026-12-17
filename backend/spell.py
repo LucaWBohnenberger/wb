@@ -54,6 +54,31 @@ class Hunspell:
         self.lib.Hunspell_add(self.h, w.encode())
 
 
+class PyHunspell:
+    """Sem libhunspell (Windows, macOS sem brew): spylls, uma reimplementação do Hunspell em Python puro."""
+
+    def __init__(self, aff: Path, dic: Path):
+        from functools import lru_cache
+        from spylls.hunspell import Dictionary
+        self.d = Dictionary.from_files(str(aff.with_suffix("")))
+        self.extra: set[str] = set()
+        self._ok = lru_cache(maxsize=50000)(self.d.lookup)
+
+    def ok(self, w: str) -> bool:
+        return w in self.extra or self._ok(w)
+
+    def suggest(self, w: str, n=8):
+        out = []
+        for s in self.d.suggest(w):
+            out.append(s)
+            if len(out) >= n:
+                break
+        return out
+
+    def add(self, w: str):
+        self.extra.add(w)
+
+
 class Speller:
     def __init__(self):
         self.d: dict[str, Hunspell] = {}
@@ -67,7 +92,18 @@ class Speller:
         try:
             lib = ctypes.CDLL(name)
         except OSError:
-            self.error = "libhunspell não encontrada (instale o pacote libhunspell)"
+            lib = None
+        if lib is None:
+            try:
+                for lang, base in (("pt", "pt_BR"), ("en", "en_US")):
+                    self.d[lang] = PyHunspell(DICTS / f"{base}.aff", DICTS / f"{base}.dic")
+            except Exception as e:
+                self.d.clear()
+                self.error = f"corretor indisponível (sem libhunspell e sem spylls: {e})"
+                return
+            if USER_DICT.exists():
+                for w in USER_DICT.read_text(encoding="utf-8").split():
+                    self.user.add(w.lower())
             return
         lib.Hunspell_create.restype = ctypes.c_void_p
         lib.Hunspell_create.argtypes = [ctypes.c_char_p, ctypes.c_char_p]

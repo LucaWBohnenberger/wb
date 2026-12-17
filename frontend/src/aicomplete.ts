@@ -9,7 +9,7 @@
 //   · teto de pedidos por minuto, para nunca disparar sem controle.
 // Alt+\ pede uma sugestão na hora, ignorando as heurísticas.
 import { monaco } from './monaco'
-import { h, icon, api, toast, events, menu, basename } from './ui'
+import { h, icon, api, toast, events, menu, basename, upath } from './ui'
 import { t } from './i18n'
 import { app } from './state'
 import { cellRegistry } from './completion'
@@ -187,7 +187,7 @@ const provider: monaco.languages.InlineCompletionsProvider = {
     ai.busy = true; events.emit('ai-mode')
     const r = await api('/api/ai/complete', {
       prefix, suffix, context: notebookContext(model),
-      language: model.getLanguageId(), filename: basename(model.uri.path), model: ai.model,
+      language: model.getLanguageId(), filename: basename(upath(model.uri)), model: ai.model,
     }).catch(() => null)
     if (id === lastReq) { ai.busy = false; events.emit('ai-mode') }
     if (!r || id !== lastReq) return EMPTY

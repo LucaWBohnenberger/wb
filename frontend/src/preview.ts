@@ -2,7 +2,7 @@
 // Um seletor "Editar | Dividir | Visualizar" fica no canto superior direito de arquivos .md/.tex; Ctrl+Shift+V alterna.
 import { monaco } from './monaco'
 import { renderMarkdown } from './markdown'
-import { h, icon, api, qs, events, debounce, dirname, extname, toast } from './ui'
+import { h, icon, api, qs, events, debounce, dirname, extname, toast, isAbs } from './ui'
 import { t } from './i18n'
 
 export type Mode = 'edit' | 'split' | 'preview'
@@ -92,7 +92,7 @@ export class Preview {
     // imagens e links relativos ao arquivo
     doc.querySelectorAll<HTMLImageElement>('img[src]').forEach(img => {
       const src = img.getAttribute('src')!
-      if (!/^(https?:|data:)/.test(src)) img.src = '/api/raw?' + qs({ path: src.startsWith('/') ? src : `${base}/${src}` })
+      if (!/^(https?:|data:)/.test(src)) img.src = '/api/raw?' + qs({ path: isAbs(src) ? src : `${base}/${src}` })
     })
     doc.querySelectorAll<HTMLElement>('pre > code').forEach(code => {
       const lang = (code.className.match(/language-([\w+-]+)/) || [])[1]
@@ -141,7 +141,7 @@ export class Preview {
       this.el.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth' })
       return
     }
-    const target = href.startsWith('/') ? href : `${dirname(this.path)}/${href}`
+    const target = isAbs(href) ? href : `${dirname(this.path)}/${href}`
     events.emit('open-path', target.split('#')[0])
   }
 

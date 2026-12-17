@@ -8,11 +8,12 @@ import asyncio
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 
 from aiohttp import web
 
-VENV_RUFF = Path(__file__).resolve().parent.parent / ".venv" / "bin" / "ruff"
+VENV_RUFF = Path(sys.executable).parent / ("ruff.exe" if os.name == "nt" else "ruff")
 
 
 def exe():

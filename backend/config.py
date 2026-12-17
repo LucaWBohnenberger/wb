@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 HOME = Path.home()
 CONFIG_DIR = HOME / ".config" / "wb"
 CACHE_DIR = HOME / ".cache" / "wb"
+# Python dos notebooks criado pelo instalador quando a máquina não tem um (com ipykernel)
+WB_PYTHON_ENV = HOME / ".local" / "share" / "wb" / "python"
 
 
 def _merge_dir(old: Path, new: Path):
@@ -126,7 +128,8 @@ def python_path() -> str:
             return spec.argv[0]
     except Exception:
         pass
-    for c in [HOME / "miniconda3/bin/python", HOME / "anaconda3/bin/python"]:
+    for c in [HOME / "miniconda3/bin/python", HOME / "anaconda3/bin/python", HOME / "miniconda3/python.exe",
+              HOME / "anaconda3/python.exe", WB_PYTHON_ENV / "bin/python", WB_PYTHON_ENV / "Scripts/python.exe"]:
         if c.exists():
             return str(c)
     return _which("python3", "python") or "python3"
@@ -137,14 +140,16 @@ def julia_path() -> str | None:
     if s and os.path.exists(s):
         return s
     # binário real (o julialauncher do juliaup também funciona, mas é mais lento para iniciar)
-    real = sorted(glob.glob(str(HOME / ".julia/juliaup/julia-*/bin/julia")))
+    real = sorted(glob.glob(str(HOME / ".julia/juliaup/julia-*/bin/julia")) + glob.glob(str(HOME / ".julia/juliaup/julia-*/bin/julia.exe")))
     if real:
         return real[-1]
     p = _which("julia")
     if p:
         return p
-    c = HOME / ".juliaup/bin/julia"
-    return str(c) if c.exists() else None
+    for c in [HOME / ".juliaup/bin/julia", Path(os.environ.get("LOCALAPPDATA", HOME)) / "Microsoft/WindowsApps/julia.exe"]:
+        if c.exists():
+            return str(c)
+    return None
 
 
 def claude_path() -> str | None:
@@ -154,7 +159,8 @@ def claude_path() -> str | None:
     p = _which("claude")
     if p:
         return p
-    for c in [HOME / ".claude/local/claude", HOME / ".local/bin/claude", HOME / ".npm-global/bin/claude"]:
+    for c in [HOME / ".claude/local/claude", HOME / ".local/bin/claude", HOME / ".npm-global/bin/claude",
+              HOME / ".local/bin/claude.exe", Path(os.environ.get("APPDATA", HOME)) / "npm/claude.cmd"]:
         if c.exists():
             return str(c)
     # CLI que acompanha o app Claude Desktop: pega a versão mais nova

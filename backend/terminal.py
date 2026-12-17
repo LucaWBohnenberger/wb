@@ -1,14 +1,19 @@
 """Terminais (PTY) via WebSocket: shell, execução de scripts e o Claude Code CLI."""
 import asyncio
-import fcntl
 import json
 import os
-import pty
 import signal
 import struct
-import termios
+import threading
 
 from aiohttp import web, WSMsgType
+
+from compat import IS_WIN
+
+if not IS_WIN:
+    import fcntl
+    import pty
+    import termios
 
 TERMS: dict[str, "Term"] = {}
 
@@ -97,6 +102,75 @@ class Term:
             pass
 
 
+class WinTerm:
+    """Windows: pseudoconsole (ConPTY) via pywinpty; a leitura roda numa thread."""
+
+    def __init__(self, tid, argv, cwd, env):
+        from winpty import PtyProcess
+        self.id, self.argv = tid, argv
+        self.listeners: set[web.WebSocketResponse] = set()
+        self.backlog = bytearray()
+        self.exited = None
+        self.loop = asyncio.get_running_loop()
+        self.proc = PtyProcess.spawn(argv, cwd=cwd if os.path.isdir(cwd) else None, env=env, dimensions=(30, 120))
+        threading.Thread(target=self._reader, daemon=True).start()
+
+    def _reader(self):
+        while True:
+            try:
+                data = self.proc.read(65536)
+            except Exception:
+                break
+            if not data:
+                if not self.proc.isalive():
+                    break
+                continue
+            self.loop.call_soon_threadsafe(self._on_data, data.encode("utf-8", "replace"))
+        self.loop.call_soon_threadsafe(lambda: asyncio.ensure_future(self._on_exit()))
+
+    def _on_data(self, data: bytes):
+        self.backlog += data
+        if len(self.backlog) > 400_000:
+            del self.backlog[:200_000]
+        for ws in list(self.listeners):
+            asyncio.ensure_future(self._send(ws, data))
+
+    _send = Term._send
+
+    async def _on_exit(self):
+        if self.exited is not None:
+            return
+        try:
+            code = self.proc.exitstatus if self.proc.exitstatus is not None else 0
+        except Exception:
+            code = 0
+        self.exited = code
+        for ws in list(self.listeners):
+            try:
+                await ws.send_str(json.dumps({"type": "exit", "code": code}))
+            except Exception:
+                pass
+
+    def write(self, data: bytes):
+        try:
+            self.proc.write(data.decode("utf-8", "replace"))
+        except Exception:
+            pass
+
+    def resize(self, cols, rows):
+        try:
+            self.proc.setwinsize(rows, cols)
+        except Exception:
+            pass
+
+    def kill(self):
+        try:
+            if self.proc.isalive():
+                self.proc.terminate(force=True)
+        except Exception:
+            pass
+
+
 def base_env():
     env = os.environ.copy()
     env["TERM"] = "xterm-256color"
@@ -117,7 +191,7 @@ def create(tid, argv, cwd, extra_env=None):
     env = base_env()
     if extra_env:
         env.update(extra_env)
-    t = Term(tid, argv, cwd, env)
+    t = (WinTerm if IS_WIN else Term)(tid, argv, cwd, env)
     TERMS[tid] = t
     return t
 

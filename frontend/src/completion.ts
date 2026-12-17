@@ -1,7 +1,7 @@
 // Autocomplete para células de notebook / console (kernel vivo + reservas) e índice estático do Julia.
 import { t } from './i18n'
 import { monaco } from './monaco'
-import { api } from './ui'
+import { api, upath } from './ui'
 import { Kernel, cursorOffset } from './kernel'
 import { clients } from './lsp'
 
@@ -103,7 +103,7 @@ export async function juliaStatic(model: monaco.editor.ITextModel, position: mon
   const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, position.column)
   const src = extraSrc + '\n' + model.getValue()
   const { using, imported, aliases, mentioned } = juliaScope(src)
-  const path = cellRegistry.get(model.uri.toString())?.path || model.uri.path
+  const path = cellRegistry.get(model.uri.toString())?.path || upath(model.uri)
   // pacotes do projeto ainda fora do índice: espera um pouco (a 1ª indexação leva ~2 s; depois fica em cache)
   const pending = ensureJuliaPkgs(mentioned, path)
   await Promise.race([pending, new Promise(r => setTimeout(r, 3500))])
@@ -184,7 +184,7 @@ function watchJuliaImports() {
     if (m.getLanguageId() !== 'julia') return
     const src = m.getValue()
     if (!/^\s*(using|import)\s/m.test(src)) return
-    const path = cellRegistry.get(m.uri.toString())?.path || m.uri.path
+    const path = cellRegistry.get(m.uri.toString())?.path || upath(m.uri)
     ensureJuliaPkgs(juliaScope(src).mentioned, path)
   }
   const watch = (m: monaco.editor.ITextModel) => {

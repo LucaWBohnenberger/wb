@@ -1,6 +1,6 @@
 // Ponte com o servidor do protocolo de IDE do Claude Code (backend): atende openFile/openDiff/… e envia seleção.
 import { monaco } from './monaco'
-import { wsUrl, events, debounce } from './ui'
+import { wsUrl, events, debounce, fileUri } from './ui'
 import { editors, docs, openClaudeDiff, closeClaudeDiff, closeAllClaudeDiffs } from './editors'
 import { languageOf } from './monaco'
 
@@ -86,7 +86,7 @@ const pushState = debounce(() => {
   const active = editors.active
   send({
     type: 'state',
-    editors: editors.tabs.filter(t => t.path).map(t => ({ uri: 'file://' + t.path, isActive: t === active, label: t.title, languageId: languageOf(t.path!), isDirty: !!t.dirty })),
+    editors: editors.tabs.filter(t => t.path).map(t => ({ uri: fileUri(t.path), isActive: t === active, label: t.title, languageId: languageOf(t.path!), isDirty: !!t.dirty })),
     notebook: active?.kind === 'notebook' ? active.path : null,
   })
 }, 200)
