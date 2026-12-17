@@ -220,6 +220,13 @@ kbd { background: #ffffff12; border: 1px solid #ffffff22; border-bottom-width: 2
 .cell .ctools { position: absolute; right: 6px; top: -12px; display: none; background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 6px; z-index: 5; padding: 1px; }
 .cell:hover .ctools, .cell.sel .ctools { display: flex; }
 .cell .outputs { padding: 6px 4px 2px 8px; font: 13px/1.45 var(--mono); overflow-x: auto; position: relative; }
+.cell .fold-ph { display: none; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border: 1px dashed var(--border-strong); border-radius: 6px; color: var(--fg-dim); font: 12px var(--mono); cursor: pointer; overflow: hidden; white-space: nowrap; }
+.cell .fold-ph:hover { color: var(--fg); border-color: var(--accent-2); background: var(--accent-soft); }
+.cell .fold-ph .ph-txt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cell .fold-ph .ph-n { margin-left: auto; color: var(--muted); font-size: 11px; flex: none; }
+.cell .fold-ph.out { margin-top: 4px; }
+.cell.src-hidden .fold-ph.src, .cell.out-hidden .fold-ph.out { display: flex; }
+.cell.src-hidden .ed, .cell.src-hidden .md-cell, .cell.out-hidden .outputs { display: none !important; }
 .cell .outputs.collapsed { max-height: 28px; overflow: hidden; opacity: .6; }
 .cell .outputs.scrolled { max-height: 420px; overflow-y: auto; }
 .cell .time { position: absolute; right: 8px; bottom: -14px; font-size: 10px; color: var(--muted); }

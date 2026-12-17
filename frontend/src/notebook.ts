@@ -64,15 +64,49 @@ class Cell {
         const ed = this.editor, p = ed?.getPosition(), w = p ? this.model.getWordAtPosition(p)?.word : undefined
         import('./tracer').then(m => m.traceCode(this.model.getValue(), { prelude: nb.codeBefore(this), title: basename(nb.path) + ' · ' + t('célula'), follow: w, cwd: dirname(nb.path), language: nb.language === 'julia' ? 'julia' : 'python' }))
       }) : null,
+      ibtn('collapse', t('Recolher/mostrar código da célula (Shift+O)'), () => this.setSourceHidden(!this.sourceHidden)),
+      this.type === 'code' ? ibtn('output', t('Recolher/mostrar saída (O)'), () => this.setOutputsHidden(!this.outputsHidden)) : null,
       ibtn('eraser', t('Limpar saída'), () => { this.out.clear(); nb.changed() }),
       ibtn('trash', t('Excluir célula (D D)'), () => nb.remove([this])))
-    this.body = h('div', { class: 'body' }, this.type === 'markdown' ? this.mdView : null, this.edHost, this.out.el)
+    this.srcPh = h('div', { class: 'fold-ph src', title: t('Mostrar código'), onclick: () => this.setSourceHidden(false) })
+    this.outPh = h('div', { class: 'fold-ph out', title: t('Mostrar saída'), onclick: () => this.setOutputsHidden(false) })
+    this.body = h('div', { class: 'body' }, this.srcPh, this.type === 'markdown' ? this.mdView : null, this.edHost, this.out.el, this.outPh)
     this.el = h('div', { class: 'cell', onmousedown: () => nb.select(this) }, h('div', { class: 'gut' }, run, this.countEl), this.body, tools, this.timeEl)
-    this.out.el.addEventListener('dblclick', () => this.out.el.classList.toggle('collapsed'))
+    this.out.el.addEventListener('dblclick', () => this.setOutputsHidden(true))
+    const jm = this.metadata.jupyter || {}
+    this.setSourceHidden(!!jm.source_hidden, false)
+    this.setOutputsHidden(!!(jm.outputs_hidden ?? this.metadata.collapsed), false)
     this.edHost.style.minHeight = (Math.max(1, this.model.getLineCount()) * this.lineH() + 14) + 'px'
     this.placeholder()
     this.renderCount()
     if (this.type === 'markdown') { this.renderMd(); this.edHost.style.display = 'none' }
+  }
+  srcPh: HTMLElement
+  outPh: HTMLElement
+  get sourceHidden() { return this.el.classList.contains('src-hidden') }
+  get outputsHidden() { return this.el.classList.contains('out-hidden') }
+  /** metadados no formato do JupyterLab (jupyter.source_hidden / outputs_hidden) — o estado vai junto com o .ipynb */
+  private setMeta(key: string, v: boolean) {
+    const jm = { ...(this.metadata.jupyter || {}) }
+    if (v) jm[key] = true; else delete jm[key]
+    if (Object.keys(jm).length) this.metadata.jupyter = jm; else delete this.metadata.jupyter
+    if (key === 'outputs_hidden') delete this.metadata.collapsed
+  }
+  setSourceHidden(v: boolean, user = true) {
+    this.el.classList.toggle('src-hidden', v)
+    if (v) {
+      const src = this.model.getValue(), lines = src.split('\n')
+      const first = (lines.find(l => l.trim()) || '').trim()
+      this.srcPh.replaceChildren(icon('chevR', 'icon xs'), h('span', { class: 'ph-txt' }, first || t('(célula vazia)')),
+        h('span', { class: 'ph-n' }, lines.length === 1 ? t('1 linha') : t('{n} linhas', { n: lines.length })))
+    }
+    if (user) { this.setMeta('source_hidden', v); this.nb.changed() }
+  }
+  setOutputsHidden(v: boolean, user = true) {
+    this.el.classList.toggle('out-hidden', v)
+    if (v) this.outPh.replaceChildren(icon('chevR', 'icon xs'), h('span', { class: 'ph-txt' }, t('Saída recolhida')),
+      h('span', { class: 'ph-n' }, this.out.outputs.length === 1 ? t('1 item') : t('{n} itens', { n: this.out.outputs.length })))
+    if (user) { this.setMeta('outputs_hidden', v); this.nb.changed() }
   }
   lineH() { return Math.round((app.settings.fontSize || 14) * 1.5) }
 
@@ -404,6 +438,7 @@ export class NotebookTab implements Tab {
     this.sel = this.cells.indexOf(c)
     if (edit) {
       this.mode = 'edit'
+      if (c.sourceHidden) c.setSourceHidden(false)
       if (c.type === 'markdown') c.editMd(true)
       const ed = c.ensureEditor()
       ed.focus()
@@ -445,7 +480,8 @@ export class NotebookTab implements Tab {
     else if (k === 'c' && !ctrl) this.clipboard = [c.toJSON()]
     else if (k === 'x' && !ctrl) { this.clipboard = [c.toJSON()]; this.remove([c]) }
     else if (k === 'v' && !ctrl) this.paste()
-    else if (k === 'o' && !ctrl) c.out.el.classList.toggle('collapsed')
+    else if (k === 'O' && !ctrl) c.setSourceHidden(!c.sourceHidden)
+    else if (k === 'o' && !ctrl) c.setOutputsHidden(!c.outputsHidden)
     else if (k === 's' && ctrl) this.save()
     else if (k === 'Escape') { }
     else handled = false

@@ -272,5 +272,15 @@ const EN: Record<string, string> = {
   'Limites de uso do plano — clique no anel da barra de status para detalhes': 'Plan usage limits — click the ring in the status bar for details',
   'Limite: 5 h {a}% · semana {b}%': 'Limit: 5 h {a}% · week {b}%',
   '×: quanto cada modelo gasta do seu limite em relação ao Sonnet 5.5 (estimativa pelo preço por token).': '×: how much of your limit each model uses compared with Sonnet 5.5 (estimated from per-token price).',
+  'Recolher/mostrar código da célula (Shift+O)': 'Collapse/expand cell code (Shift+O)',
+  'Recolher/mostrar saída (O)': 'Collapse/expand output (O)',
+  'Mostrar código': 'Show code',
+  'Mostrar saída': 'Show output',
+  '(célula vazia)': '(empty cell)',
+  '{n} linhas': '{n} lines',
+  '{n} itens': '{n} items',
+  'Saída recolhida': 'Output collapsed',
+  '1 item': '1 item',
+  '1 linha': '1 line',
 }
 export default EN
