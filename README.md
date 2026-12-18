@@ -19,5 +19,5 @@ curl -fsSL https://raw.githubusercontent.com/LucaWBohnenberger/wb/main/install.s
 Para a janela própria, tenha o Google Chrome ou Chromium (sem ele, abre no navegador padrão).
 
 ## Usar
-Abra um terminal novo e rode `wb minha/pasta`. Na primeira vez, rode `claude` para entrar na sua conta.
+Abra um terminal novo e rode `wb minha/pasta` (ou só `wb` para reabrir o último projeto; `wb .` abre a pasta atual). Na primeira vez, rode `claude` para entrar na sua conta.
 O WB fica em `~/wb`; para atualizar, rode o instalador de novo.

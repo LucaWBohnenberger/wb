@@ -1,7 +1,8 @@
 """WB — inicia o backend e abre a janela (Chrome/Edge/Chromium em modo app). Funciona em Linux, macOS e Windows.
 
-Uso: wb [pasta|arquivo]   (padrão: pasta atual)
+Uso: wb [pasta|arquivo]   (sem argumento: reabre o último projeto, como o VS Code; `wb .` abre a pasta atual)
 """
+import json
 import hashlib
 import os
 import shutil
@@ -42,8 +43,19 @@ def find_browser() -> str | None:
     return None
 
 
+def last_project() -> str | None:
+    """Último projeto aberto (o backend grava a lista de recentes em ~/.config/wb/state.json)."""
+    try:
+        recent = json.loads((Path.home() / ".config" / "wb" / "state.json").read_text("utf-8")).get("recent", [])
+    except (OSError, ValueError):
+        return None
+    home = os.path.normcase(str(Path.home()))      # a pasta pessoal entrava na lista quando o atalho abria sem pasta
+    return next((r for r in recent if os.path.isdir(r) and os.path.normcase(os.path.normpath(r)) != home), None)
+
+
 def main():
-    target = Path(sys.argv[1] if len(sys.argv) > 1 else os.getcwd()).expanduser().resolve()
+    arg = sys.argv[1] if len(sys.argv) > 1 else (last_project() or os.getcwd())
+    target = Path(arg).expanduser().resolve()
     if not target.exists():
         sys.exit(f"WB: {target} não existe")
     open_file = None
